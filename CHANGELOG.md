@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+This release upgrades to **`egui` 0.38**.
+
+### Changed
+
+- **Breaking:** The `egui` dependency is now `0.38`, so apps must upgrade `egui`/`eframe`
+  (and `egui_extras`) to 0.38 alongside this crate. The `egui-table-kit` API itself is
+  unchanged: no `egui` 0.38 change required a change to its types, traits, or methods.
+- Bumped `eframe` to 0.38 for the examples.
+
 ## [0.9.0] - 2026-12-03
 
 This release upgrades to **`egui` 0.37**.
