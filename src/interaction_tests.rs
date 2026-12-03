@@ -46,7 +46,7 @@ impl TableProvider for Data {
     }
 
     fn row_key(&self, row: usize) -> egui::Id {
-        egui::Id::new(self.names[row])
+        egui::Id::unique(self.names[row])
     }
 
     fn row_selectable(&self, row: usize) -> bool {
@@ -163,7 +163,7 @@ fn explorer_selection_anchors_follow_identity_through_sort_and_snapshot_replacem
     };
     state.restore_identity(&reordered, &snapshot).unwrap();
     assert_eq!(state.selected_rows.iter().collect::<Vec<_>>(), [0, 2]);
-    assert_eq!(state.anchor_key, Some(egui::Id::new("Delta")));
+    assert_eq!(state.anchor_key, Some(egui::Id::unique("Delta")));
 
     state.select_row(&reordered, 0, Modifiers::NONE, SelectionInput::Context);
     assert_eq!(state.selected_rows.len(), 2);

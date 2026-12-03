@@ -15,7 +15,7 @@ struct Names(Vec<(u64, String)>);
 
 impl TableProvider for Names {
     fn row_key(&self, row: usize) -> egui::Id {
-        egui::Id::new(self.0[row].0)
+        egui::Id::unique(self.0[row].0)
     }
 
     fn row_count(&self) -> usize {
@@ -114,7 +114,7 @@ impl eframe::App for Demo {
         }
 
         let mut scroll = None;
-        let focus_id = egui::Id::new("list_focus");
+        let focus_id = egui::Id::unique("list_focus");
 
         if ui.memory(|m| m.focused().is_none_or(|id| id == focus_id)) {
             for (key, delta) in [(egui::Key::ArrowUp, -1), (egui::Key::ArrowDown, 1)] {
@@ -174,7 +174,7 @@ impl eframe::App for Demo {
                     self.names
                         .0
                         .iter()
-                        .find(|(id, _)| egui::Id::new(*id) == *key)
+                        .find(|(id, _)| egui::Id::unique(*id) == *key)
                         .map(|(_, name)| name.as_str())
                 })
                 .collect();
@@ -187,14 +187,14 @@ impl eframe::App for Demo {
         {
             let painter = ui.ctx().layer_painter(egui::LayerId::new(
                 egui::Order::Tooltip,
-                egui::Id::new("drag_preview"),
+                egui::Id::unique("drag_preview"),
             ));
 
             let label = if keys.len() == 1 {
                 self.names
                     .0
                     .iter()
-                    .find(|(id, _)| egui::Id::new(*id) == keys[0])
+                    .find(|(id, _)| egui::Id::unique(*id) == keys[0])
                     .map_or_else(|| "1 item".to_string(), |(_, name)| format!("📄 {name}"))
             } else {
                 format!("📄 {} items", keys.len())

@@ -45,7 +45,7 @@ pub fn color_select_button(
         egui::vec2(if skinny { size.x / 2.0 } else { size.x }, size.y),
         egui::Sense::click(),
     );
-    response.widget_info(|| egui::WidgetInfo::new(egui::WidgetType::ColorButton));
+    response.widget_info(|| egui::WidgetInfo::new(egui::Role::ColorWell));
 
     if ui.is_rect_visible(rect) {
         let visuals = if selected {

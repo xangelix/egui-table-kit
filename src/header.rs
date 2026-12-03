@@ -153,7 +153,7 @@ pub fn show_header_cell_with_controls(
 
     // Use the hierarchical ID instead of a thread-local counter.
     // This is stable and collision-free across sizing/painting passes.
-    let unique_id = ui.id();
+    let unique_id = ui.scope_id();
 
     // Passive hover sensor to anchor the popup correctly
     let cell_interact = ui.interact(

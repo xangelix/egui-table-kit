@@ -23,9 +23,9 @@ Add the following to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-egui = "0.36"
-egui_extras = { version = "0.36", default-features = false }
-egui-table-kit = "0.8"
+egui = "0.37"
+egui_extras = { version = "0.37", default-features = false }
+egui-table-kit = "0.9"
 ```
 
 ---
@@ -299,7 +299,7 @@ impl eframe::App for DemoApp {
                             for col_idx in 0..self.provider.column_count() {
                                 row.col(|ui| {
                                     let rect = ui.max_rect().expand2(0.5 * ui.spacing().item_spacing);
-                                    let response = ui.interact(rect, ui.id().with((row_idx, col_idx)), egui::Sense::click());
+                                    let response = ui.interact(rect, ui.scope_id().with((row_idx, col_idx)), egui::Sense::click());
 
                                     if response.clicked() {
                                         self.state.handle_row_selection(ui.input(|i| i.modifiers), row_idx);

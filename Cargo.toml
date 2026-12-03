@@ -23,7 +23,7 @@ simd = ["roaring/simd"]
 ahash = "0.8"
 bitflags = { version = "2", features = ["serde"] }
 compact_str = "0.10"
-egui = { version = "0.36", features = ["serde"] }
+egui = { version = "0.37", features = ["serde"] }
 fluent-zero = "0.1"
 parking_lot = { version = "0.12", features = ["hardware-lock-elision"] }
 regex = "1"
@@ -35,4 +35,4 @@ thiserror = "2"
 fluent-zero-build = "0.1"
 
 [dev-dependencies]
-eframe = "0.36"
+eframe = "0.37"

@@ -302,7 +302,7 @@ pub trait TableProvider {
     /// Stable identity within this table. Override when physical row indices can change.
     /// Keys must be unique and must not be reused for a different logical row.
     fn row_key(&self, row_index: usize) -> egui::Id {
-        egui::Id::new(row_index)
+        egui::Id::unique(row_index)
     }
 
     fn row_selectable(&self, _row_index: usize) -> bool {
@@ -983,7 +983,7 @@ pub trait TableOperation: std::any::Any + std::fmt::Debug + Send + Sync {
         Self: Sized,
     {
         if self.is_modal_open() {
-            egui::Modal::new(ui.id().with("pollable_modal"))
+            egui::Modal::new(ui.scope_id().with("pollable_modal"))
                 .show(ui.ctx(), |ui| {
                     ui.scope_builder(
                         egui::UiBuilder::new().layout(egui::Layout::top_down(if centered {
@@ -1052,7 +1052,7 @@ pub trait TableOperation: std::any::Any + std::fmt::Debug + Send + Sync {
         Self: Sized,
     {
         if self.is_modal_open() {
-            egui::Modal::new(ui.id().with("polled_modal"))
+            egui::Modal::new(ui.scope_id().with("polled_modal"))
                 .show(ui.ctx(), |ui| {
                     ui.vertical_centered(|ui| {
                         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
@@ -1412,8 +1412,8 @@ mod tests {
     #[test]
     fn test_table_provider_default_keys_and_selectable() {
         let provider = DummyProvider { fail: false };
-        assert_eq!(provider.row_key(0), egui::Id::new(0usize));
-        assert_eq!(provider.row_key(42), egui::Id::new(42usize));
+        assert_eq!(provider.row_key(0), egui::Id::unique(0usize));
+        assert_eq!(provider.row_key(42), egui::Id::unique(42usize));
         assert!(provider.row_selectable(0));
         assert!(provider.row_selectable(99));
     }

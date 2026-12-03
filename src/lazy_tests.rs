@@ -123,7 +123,7 @@ impl TableProvider for Recording {
 
     fn row_key(&self, row_index: usize) -> egui::Id {
         self.keys.set(self.keys.get() + 1);
-        egui::Id::new(row_index)
+        egui::Id::unique(row_index)
     }
 
     fn prepare(&self, view: &Viewport<'_>) {
@@ -1078,6 +1078,7 @@ fn sticky_columns_stay_in_place_and_are_prepared_first() {
             delta: egui::vec2(-400.0, 0.0),
             phase: egui::TouchPhase::Move,
             modifiers: Modifiers::NONE,
+            source: egui::MouseWheelSource::Unknown,
         },
     ];
     let mut full = full;

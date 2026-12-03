@@ -332,7 +332,7 @@ impl TableDelegate for TableKitDelegate<'_> {
             // The provider's description of the column, asked only while the header is hovered.
             if !ui.is_sizing_pass() {
                 let rect = ui.max_rect().expand2(0.5 * ui.spacing().item_spacing);
-                let hover = ui.interact(rect, ui.id().with("header_tooltip"), Sense::hover());
+                let hover = ui.interact(rect, ui.scope_id().with("header_tooltip"), Sense::hover());
                 if hover.hovered()
                     && let Some(tooltip) = self.provider.header_tooltip(col_idx)
                 {
@@ -712,12 +712,7 @@ impl TableDelegate for TableKitDelegate<'_> {
             None
         };
         let widget_label = |label: &str| {
-            egui::WidgetInfo::selected(
-                egui::WidgetType::SelectableLabel,
-                ui.is_enabled(),
-                is_selected,
-                label,
-            )
+            egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), is_selected, label)
         };
         match &status {
             CellStatus::Loading => response.widget_info(|| widget_label(&t!("cell-loading"))),
