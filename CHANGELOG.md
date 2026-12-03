@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+This release upgrades to **`roaring` 0.12**.
+
+### Changed
+
+- **Breaking:** The `roaring` dependency is now `0.12`. Its `RoaringBitmap` is part of this
+  crate's API (`TableState::selected_rows`, `expanded_rows` and `filter_matches`, `Highlights`,
+  and `Highlights::insert_map`/`remove_map`), so an app that depends on `roaring` itself must
+  upgrade it to 0.12 alongside this crate. `roaring` 0.12 removed `RoaringBitmap::push` and
+  `RoaringTreemap::push` (deprecated since 0.11: use `try_push`); the rest of the API this crate
+  exposes, and the bitmaps' serialized form, are unchanged. `egui-table-kit`'s own code needed
+  no change.
+
+### Removed
+
+- **Breaking:** The `simd` feature. It turned on `roaring`'s `simd` feature, which needed nightly
+  Rust and is gone in `roaring` 0.12: `roaring` now uses SIMD on stable Rust with no feature to
+  enable (on x86 it picks the instructions at run time). Remove `features = ["simd"]` from your
+  `egui-table-kit` dependency.
+
 ## [0.10.0] - 2026-12-03
 
 This release upgrades to **`egui` 0.38**.

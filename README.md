@@ -25,7 +25,7 @@ Add the following to your `Cargo.toml`:
 [dependencies]
 egui = "0.38"
 egui_extras = { version = "0.38", default-features = false }
-egui-table-kit = "0.10"
+egui-table-kit = "0.11"
 ```
 
 ---
