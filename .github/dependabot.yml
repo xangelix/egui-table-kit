@@ -35,7 +35,7 @@ updates:
         patterns:
           - "*"
 
-  # The actions pinned in the CI workflow.
+  # The actions pinned in the CI workflows.
   - package-ecosystem: github-actions
     directory: /
     schedule:
