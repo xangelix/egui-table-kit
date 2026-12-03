@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-03
+
 This release upgrades to **`egui` 0.38**.
 
 ### Changed
@@ -36,5 +38,6 @@ This release upgrades to **`egui` 0.37**.
   and `WidgetType::ColorButton` to. Screen readers see the same roles as before.
 - Bumped `eframe` to 0.37 for the examples.
 
-[Unreleased]: https://github.com/xangelix/egui-table-kit/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/xangelix/egui-table-kit/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/xangelix/egui-table-kit/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/xangelix/egui-table-kit/compare/v0.8.0...v0.9.0
