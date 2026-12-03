@@ -28,6 +28,8 @@ egui_extras = { version = "0.38", default-features = false }
 egui-table-kit = "0.11"
 ```
 
+The selection, expansion, and highlight bitmaps are [`roaring`](https://docs.rs/roaring)'s `RoaringBitmap`. To build or read them, use the re-export `egui_table_kit::roaring`: it is always the `roaring` version the crate uses, so you don't keep a `roaring` dependency of your own in step.
+
 ---
 
 ## Core Concepts

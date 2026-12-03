@@ -9,6 +9,11 @@ pub mod operations;
 pub mod state;
 pub mod table;
 
+/// The `roaring` crate behind [`TableState`](state::TableState)'s row sets and
+/// [`Highlights`](highlights::Highlights), re-exported so you build those bitmaps with the exact
+/// version this crate uses.
+pub use roaring;
+
 #[cfg(test)]
 mod interaction_tests;
 #[cfg(test)]

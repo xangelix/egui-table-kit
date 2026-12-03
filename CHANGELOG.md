@@ -9,15 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 This release upgrades to **`roaring` 0.12**.
 
+### Added
+
+- The crate root re-exports `roaring` (`egui_table_kit::roaring`), so apps build the bitmaps this
+  crate takes and hands out with exactly the `roaring` it uses, without a `roaring` dependency of
+  their own to keep in step.
+
 ### Changed
 
 - **Breaking:** The `roaring` dependency is now `0.12`. Its `RoaringBitmap` is part of this
   crate's API (`TableState::selected_rows`, `expanded_rows` and `filter_matches`, `Highlights`,
   and `Highlights::insert_map`/`remove_map`), so an app that depends on `roaring` itself must
-  upgrade it to 0.12 alongside this crate. `roaring` 0.12 removed `RoaringBitmap::push` and
-  `RoaringTreemap::push` (deprecated since 0.11: use `try_push`); the rest of the API this crate
-  exposes, and the bitmaps' serialized form, are unchanged. `egui-table-kit`'s own code needed
-  no change.
+  upgrade it to 0.12 alongside this crate, or use `egui_table_kit::roaring` instead. `roaring`
+  0.12 removed `RoaringBitmap::push` and `RoaringTreemap::push` (deprecated since 0.11: use
+  `try_push`); the rest of the API this crate exposes, and the bitmaps' serialized form, are
+  unchanged. `egui-table-kit`'s own code needed no change.
 
 ### Removed
 
