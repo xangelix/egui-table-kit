@@ -344,6 +344,13 @@ pub trait TableProvider {
     fn column_count(&self) -> usize;
     fn header(&self, index: usize) -> Option<Cow<'_, str>>;
 
+    /// Which side of its column a column's title and built-in cell text sit against:
+    /// `Align::Min` (the default) for the left, `Align::Max` for the right, as suits numbers.
+    /// Custom cells lay out their own contents.
+    fn column_halign(&self, _col_index: usize) -> egui::Align {
+        egui::Align::Min
+    }
+
     /// A description of the column shown while the pointer rests on its header (its type,
     /// sizes, statistics), or `None` for no tooltip. Asked only while the header is hovered, so
     /// it may take time to build: cache it if it does. `None` by default.

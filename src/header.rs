@@ -64,6 +64,46 @@ pub(crate) fn text_row<R>(
     }
 }
 
+/// [`text_row`] from the right edge leftwards, for right-aligned columns.
+pub(crate) fn text_row_right<R>(
+    ui: &mut egui::Ui,
+    align: Option<egui::Align>,
+    add_contents: impl FnOnce(&mut egui::Ui) -> R,
+) -> R {
+    let align = align.unwrap_or(egui::Align::Center);
+    ui.with_layout(egui::Layout::right_to_left(align), add_contents)
+        .inner
+}
+
+/// Draws a header's sort indicator; whether it was clicked.
+fn sort_indicator(ui: &mut egui::Ui, sort_up: Option<bool>, unique_id: egui::Id) -> bool {
+    let text = match sort_up {
+        Some(false) => "🔺",
+        Some(true) | None => "🔻",
+    };
+    let color = if sort_up.is_some() {
+        ui.visuals().widgets.active.text_color()
+    } else {
+        ui.visuals()
+            .widgets
+            .inactive
+            .text_color()
+            .linear_multiply(0.4)
+    };
+    let rect = ui
+        .add(
+            egui::Label::new(
+                egui::RichText::new(text)
+                    .font(egui::FontId::proportional(11.0))
+                    .color(color),
+            )
+            .selectable(false),
+        )
+        .rect;
+    ui.interact(rect, unique_id.with("sort_interact"), egui::Sense::click())
+        .clicked()
+}
+
 /// Which of a header cell's controls are offered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
@@ -72,6 +112,9 @@ pub struct HeaderControls {
     pub sort: bool,
     /// Filtering: the menu's text and highlight filters.
     pub filter: bool,
+    /// The side the title sits against: `Align::Max` puts it on the right, with the sort
+    /// indicator and the menu's button to its left; anything else on the left.
+    pub halign: egui::Align,
 }
 
 impl HeaderControls {
@@ -79,12 +122,24 @@ impl HeaderControls {
     pub const ALL: Self = Self {
         sort: true,
         filter: true,
+        halign: egui::Align::Min,
     };
 
     /// Sorting and filtering as given; with neither, the cell has no menu.
     #[must_use]
     pub const fn new(sort: bool, filter: bool) -> Self {
-        Self { sort, filter }
+        Self {
+            sort,
+            filter,
+            halign: egui::Align::Min,
+        }
+    }
+
+    /// These controls with the title against the given side.
+    #[must_use]
+    pub const fn with_halign(mut self, halign: egui::Align) -> Self {
+        self.halign = halign;
+        self
     }
 }
 
@@ -184,6 +239,7 @@ pub fn show_header_cell_with_controls(
     let show_ellipsis = has_menu && (has_filter || is_hovered || popup_open);
     let show_sort = controls.sort && (is_sorted || is_hovered);
 
+    let right_aligned = controls.halign == egui::Align::Max;
     let right_padding = 8.0f32;
     let mut solid_width = 0.0f32;
     let mut ellipsis_center_x = None;
@@ -193,94 +249,87 @@ pub fn show_header_cell_with_controls(
 
     // Only reserve solid width for the ellipsis on the far right
     if !ui.is_sizing_pass() && cell_width > 20.0 && show_ellipsis {
-        let current_offset = right_padding;
-        ellipsis_center_x = Some(right_x - current_offset - 6.0); // 12px width
-        solid_width = current_offset + 12.0;
+        // A right-aligned title keeps its place on the right, so the button goes on the left.
+        ellipsis_center_x = Some(if right_aligned {
+            gapless_rect.min.x + right_padding + 6.0
+        } else {
+            right_x - right_padding - 6.0
+        }); // 12px width
+        solid_width = right_padding + 12.0;
     }
 
-    text_row(ui, align, |ui| {
-        ui.add_space(8.0);
-
-        if ui.is_sizing_pass() {
-            ui.add(
-                egui::Label::new(egui::RichText::new(text).strong())
-                    .selectable(false)
-                    .wrap_mode(ui.wrap_mode()),
-            );
-            if show_sort {
-                let sort_text = match sort_up {
-                    Some(false) => "🔺",
-                    Some(true) | None => "🔻",
-                };
-                let font_id = egui::FontId::proportional(11.0);
-                ui.add(
-                    egui::Label::new(egui::RichText::new(sort_text).font(font_id))
-                        .selectable(false),
-                );
-            }
+    if right_aligned && !ui.is_sizing_pass() {
+        let max_text_width = (cell_width - solid_width - 26.0).max(0.0);
+        text_row_right(ui, align, |ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
             ui.add_space(8.0);
-        } else {
-            // Allocate the text container with a restricted layout width.
-            // Left padding is 8.0, safety gap is 4.0. Total non-text offset from left is 12.0.
-            let max_container_width = (cell_width - solid_width - 12.0).max(0.0);
-            ui.allocate_ui(
-                egui::vec2(max_container_width, ui.available_height()),
-                |ui| {
-                    text_row(ui, align, |ui| {
-                        ui.spacing_mut().item_spacing.x = 6.0;
+            ui.scope(|ui| {
+                ui.set_max_width(max_text_width);
+                ui.add(
+                    egui::Label::new(egui::RichText::new(text).strong())
+                        .selectable(false)
+                        .wrap_mode(egui::TextWrapMode::Truncate),
+                );
+            });
+            if show_sort && sort_indicator(ui, *sort_up, unique_id) {
+                response.to_sort = true;
+            }
+        });
+    } else {
+        text_row(ui, align, |ui| {
+            ui.add_space(8.0);
 
-                        let sort_width = if show_sort { 14.0 } else { 0.0 };
-                        let max_text_width = (max_container_width - sort_width).max(0.0);
+            if ui.is_sizing_pass() {
+                ui.add(
+                    egui::Label::new(egui::RichText::new(text).strong())
+                        .selectable(false)
+                        .wrap_mode(ui.wrap_mode()),
+                );
+                if show_sort {
+                    let sort_text = match sort_up {
+                        Some(false) => "🔺",
+                        Some(true) | None => "🔻",
+                    };
+                    let font_id = egui::FontId::proportional(11.0);
+                    ui.add(
+                        egui::Label::new(egui::RichText::new(sort_text).font(font_id))
+                            .selectable(false),
+                    );
+                }
+                ui.add_space(8.0);
+            } else {
+                // Allocate the text container with a restricted layout width.
+                // Left padding is 8.0, safety gap is 4.0. Total non-text offset from left is 12.0.
+                let max_container_width = (cell_width - solid_width - 12.0).max(0.0);
+                ui.allocate_ui(
+                    egui::vec2(max_container_width, ui.available_height()),
+                    |ui| {
+                        text_row(ui, align, |ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
 
-                        ui.allocate_ui(egui::vec2(max_text_width, ui.available_height()), |ui| {
-                            ui.add(
-                                egui::Label::new(egui::RichText::new(text).strong())
-                                    .selectable(false)
-                                    .wrap_mode(egui::TextWrapMode::Truncate),
+                            let sort_width = if show_sort { 14.0 } else { 0.0 };
+                            let max_text_width = (max_container_width - sort_width).max(0.0);
+
+                            ui.allocate_ui(
+                                egui::vec2(max_text_width, ui.available_height()),
+                                |ui| {
+                                    ui.add(
+                                        egui::Label::new(egui::RichText::new(text).strong())
+                                            .selectable(false)
+                                            .wrap_mode(egui::TextWrapMode::Truncate),
+                                    );
+                                },
                             );
-                        });
 
-                        if show_sort {
-                            let sort_text = match sort_up {
-                                Some(false) => "🔺",
-                                Some(true) | None => "🔻",
-                            };
-                            let sort_color = if sort_up.is_some() {
-                                ui.visuals().widgets.active.text_color()
-                            } else {
-                                ui.visuals()
-                                    .widgets
-                                    .inactive
-                                    .text_color()
-                                    .linear_multiply(0.4)
-                            };
-
-                            let font_id = egui::FontId::proportional(11.0);
-                            let sort_response = ui.add(
-                                egui::Label::new(
-                                    egui::RichText::new(sort_text)
-                                        .font(font_id)
-                                        .color(sort_color),
-                                )
-                                .selectable(false),
-                            );
-
-                            // Keep the sorting click interaction alive for the inline indicator icon
-                            let sort_rect = sort_response.rect;
-                            let sort_interact_response = ui.interact(
-                                sort_rect,
-                                unique_id.with("sort_interact"),
-                                egui::Sense::click(),
-                            );
-                            if sort_interact_response.clicked() {
+                            if show_sort && sort_indicator(ui, *sort_up, unique_id) {
                                 response.to_sort = true;
                             }
-                        }
-                    });
-                },
-            );
-        }
-    });
+                        });
+                    },
+                );
+            }
+        });
+    }
 
     if !ui.is_sizing_pass() && show_ellipsis && cell_width > 20.0 {
         let center_y = gapless_rect.center().y;

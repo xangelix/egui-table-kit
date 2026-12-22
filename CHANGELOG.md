@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `TableProvider::column_halign`: a column's title and built-in cell text can sit against the
+  right of the column, as suits numbers. The sort indicator and the menu's button go to the
+  title's left, so it stays in place when they appear. Left by default.
+- `HeaderControls::halign` and `with_halign`, the same for `show_header_cell_with_controls`.
+- `Column::shrinks`: a column that narrows, down to its minimum, when the columns no longer fit
+  the table. With `remainder`, it follows the table's width both ways.
+- `TableKitDelegate::selected_edge`: a line down the left edge of selected rows.
+
 ## [0.11.0] - 2026-12-03
 
 This release upgrades to **`roaring` 0.12**.

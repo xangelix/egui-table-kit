@@ -6,6 +6,7 @@ use super::{
     filter::highlight::select_color,
     header::{
         ColResponse, HeaderControls, HeaderMenuAnchor, show_header_cell_with_controls, text_row,
+        text_row_right,
     },
     layout::{CellInfo, HeaderCellInfo, PrefetchInfo, TableDelegate},
     operations::{BorrowedRow, CellStatus, Row, TableProvider, Viewport},
@@ -54,6 +55,8 @@ pub struct TableKitDelegate<'a> {
     pub selected_hover_color: Option<Color32>,
     /// The text colour of a selected row's cells; `None` keeps the selection stroke's.
     pub selected_text_color: Option<Color32>,
+    /// A line down the left edge of a selected row; `None` draws none.
+    pub selected_edge: Option<egui::Stroke>,
     /// Whether the focused row's cells are outlined.
     pub focus_outline: bool,
     /// The radius of a row's outer corners where it is filled; 0 is square.
@@ -155,6 +158,7 @@ impl<'a> TableKitDelegate<'a> {
             hover_color: None,
             selected_hover_color: None,
             selected_text_color: None,
+            selected_edge: None,
             focus_outline: true,
             row_rounding: 0,
             drag_enabled: false,
@@ -227,7 +231,8 @@ impl TableDelegate for TableKitDelegate<'_> {
         let controls = HeaderControls::new(
             self.provider.can_sort(col_idx),
             self.provider.can_filter(col_idx),
-        );
+        )
+        .with_halign(self.provider.column_halign(col_idx));
 
         let default_response = ColResponse::default();
         let (previous_response, sort_up) = self
@@ -397,6 +402,14 @@ impl TableDelegate for TableKitDelegate<'_> {
                 .rect_filled(cell_rect, corners, ui.visuals().selection.bg_fill);
             if row_hovered && let Some(overlay) = self.selected_hover_color {
                 ui.painter().rect_filled(cell_rect, corners, overlay);
+            }
+            if layout_col_nr == 0
+                && let Some(stroke) = self.selected_edge
+            {
+                // Inside the cell's clip, which starts at its own left edge.
+                let left = cell_rect.intersect(ui.clip_rect()).left();
+                let x = left + 0.5 * stroke.width;
+                ui.painter().vline(x, cell_rect.y_range(), stroke);
             }
         } else {
             // 1. Base layer
@@ -784,17 +797,24 @@ impl TableDelegate for TableKitDelegate<'_> {
                 }
 
                 if !rendered && let Some((val, _)) = &value {
-                    text_row(ui, self.cell_align, |ui| {
+                    let sizing = ui.is_sizing_pass();
+                    let text = |ui: &mut Ui| {
                         ui.add(
                             egui::Label::new(egui::RichText::new(val.as_ref()).color(text_color))
                                 .selectable(false)
-                                .wrap_mode(if ui.is_sizing_pass() {
+                                .wrap_mode(if sizing {
                                     ui.wrap_mode()
                                 } else {
                                     egui::TextWrapMode::Truncate
                                 }),
                         );
-                    });
+                    };
+                    // A sizing pass measures the text, whichever side it goes on.
+                    if !sizing && self.provider.column_halign(cell.col_nr) == egui::Align::Max {
+                        text_row_right(ui, self.cell_align, text);
+                    } else {
+                        text_row(ui, self.cell_align, text);
+                    }
                 }
             });
         });

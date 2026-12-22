@@ -506,6 +506,13 @@ impl Table {
         };
         if auto_size {
             Column::auto_size(&mut self.columns, parent_width);
+            // A column that follows the table's width keeps the one it was just given: the
+            // stored width would otherwise put it back on the next frame.
+            for (i, column) in self.columns.iter().enumerate() {
+                if column.flags.contains(ColumnFlags::SHRINKS) {
+                    state.col_widths.insert(column.id_for(i), column.current);
+                }
+            }
         }
         state.parent_width = Some(parent_width);
 

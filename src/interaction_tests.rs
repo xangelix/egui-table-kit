@@ -14,6 +14,7 @@ struct Data {
     fail_cell: bool,
     fail_sort: bool,
     cycle: bool,
+    numbers_right: bool,
 }
 
 impl Default for Data {
@@ -24,6 +25,7 @@ impl Default for Data {
             fail_cell: false,
             fail_sort: false,
             cycle: false,
+            numbers_right: false,
         }
     }
 }
@@ -39,6 +41,14 @@ impl TableProvider for Data {
 
     fn headers(&self) -> HeaderIter<'_> {
         HeaderIter::new(self)
+    }
+
+    fn column_halign(&self, column: usize) -> egui::Align {
+        if self.numbers_right && column == 1 {
+            egui::Align::Max
+        } else {
+            egui::Align::Min
+        }
     }
 
     fn row_count(&self) -> usize {
@@ -957,4 +967,87 @@ fn a_row_s_outer_corners_can_be_rounded() {
             .iter()
             .all(|corner| *corner == egui::CornerRadius::ZERO)
     );
+}
+
+/// Shows a table `width` wide whose first column follows it; the rows' width, and the left and
+/// right edges of every text painted.
+fn flexible_frame(
+    ctx: &egui::Context,
+    state: &mut TableState,
+    width: f32,
+) -> (f32, Vec<(String, f32, f32)>) {
+    let data = Data {
+        names: vec!["Row0", "Row1"],
+        numbers_right: true,
+        ..Data::default()
+    };
+    let mut row_width = 0.0;
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                Pos2::ZERO,
+                egui::vec2(1000.0, 350.0),
+            )),
+            ..Default::default()
+        },
+        |ui| {
+            ui.allocate_ui(egui::vec2(width, 200.0), |ui| {
+                ui.set_width(width);
+                let shown = TableKit::new("flexible", &data, state)
+                    .with_row_height(24.0)
+                    .with_columns(vec![
+                        crate::layout::Column::new(180.0)
+                            .range(100.0..=2000.0)
+                            .remainder(true)
+                            .shrinks(true),
+                        crate::layout::Column::new(140.0),
+                    ])
+                    .show_with_output(ui, |_, _, _, _| None)
+                    .expect("shows");
+                row_width = shown.rows[0].rect.width();
+            });
+        },
+    );
+    output.textures_delta.clear();
+    let texts = output
+        .shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Text(text) => {
+                let rect = text.visual_bounding_rect();
+                Some((text.galley.text().to_owned(), rect.left(), rect.right()))
+            }
+            _ => None,
+        })
+        .collect();
+    (row_width, texts)
+}
+
+#[test]
+fn a_shrinking_remainder_column_follows_the_table_width_both_ways() {
+    let ctx = egui::Context::default();
+    let mut state = TableState::new("flexible", 2);
+    for width in [500.0, 700.0, 700.0, 400.0, 400.0, 600.0, 600.0] {
+        let (rows, _) = flexible_frame(&ctx, &mut state, width);
+        assert!((rows - width).abs() < 2.0, "{rows} in a table {width} wide");
+    }
+}
+
+#[test]
+fn right_aligned_columns_end_at_the_same_edge_as_their_titles() {
+    let ctx = egui::Context::default();
+    let mut state = TableState::new("flexible", 2);
+    flexible_frame(&ctx, &mut state, 500.0);
+    let (_, texts) = flexible_frame(&ctx, &mut state, 500.0);
+    let table_left = texts.iter().map(|t| t.1).fold(f32::INFINITY, f32::min);
+    let ends: Vec<f32> = texts
+        .iter()
+        .filter(|(_, left, _)| *left > table_left + 100.0)
+        .map(|t| t.2)
+        .collect();
+    assert_eq!(ends.len(), 3, "a title and two cells: {texts:?}");
+    let spread = ends.iter().fold(f32::NEG_INFINITY, |a, &b| a.max(b))
+        - ends.iter().fold(f32::INFINITY, |a, &b| a.min(b));
+    assert!(spread < 3.0, "{ends:?}");
+    assert!(ends[0] > table_left + 460.0, "against the right: {ends:?}");
 }
