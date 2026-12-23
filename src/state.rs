@@ -726,7 +726,8 @@ impl TableState {
 
             let rect = ui.max_rect();
             let painter = ui.painter();
-            let stroke = egui::Stroke::new(1.0, egui::Color32::from_rgb(65, 65, 65));
+            let guide = if ui.visuals().dark_mode { 65 } else { 190 };
+            let stroke = egui::Stroke::new(1.0, egui::Color32::from_gray(guide));
 
             let dash_length = 2.0;
             let gap_length = 2.0;

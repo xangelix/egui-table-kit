@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the table. With `remainder`, it follows the table's width both ways.
 - `TableKitDelegate::selected_edge`: a line down the left edge of selected rows.
 
+### Changed
+
+- A tree's indent guides are light gray in light themes, where they were nearly black.
+
 ## [0.11.0] - 2026-12-03
 
 This release upgrades to **`roaring` 0.12**.
