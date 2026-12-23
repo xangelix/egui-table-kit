@@ -38,6 +38,7 @@ pub struct TableKit<'a> {
     sticky_edge: Option<egui::Stroke>,
     header_height: Option<f32>,
     header_color: Option<egui::Color32>,
+    header_text_color: Option<egui::Color32>,
 }
 
 impl<'a> TableKit<'a> {
@@ -75,6 +76,7 @@ impl<'a> TableKit<'a> {
             sticky_edge: None,
             header_height: None,
             header_color: None,
+            header_text_color: None,
         }
     }
 
@@ -256,6 +258,14 @@ impl<'a> TableKit<'a> {
         self
     }
 
+    /// Set the color of the columns' titles, but for the sorted column's (the strong text color by
+    /// default).
+    #[must_use]
+    pub const fn with_header_text_color(mut self, color: egui::Color32) -> Self {
+        self.header_text_color = Some(color);
+        self
+    }
+
     /// Select/reorder provider columns. Custom cell callbacks receive provider column indices.
     #[must_use]
     pub fn with_column_map(mut self, columns: Vec<usize>) -> Self {
@@ -407,6 +417,7 @@ impl<'a> TableKit<'a> {
             );
             delegate.row_height = self.row_height;
             delegate.header_bg_color = self.header_color;
+            delegate.header_text_color = self.header_text_color;
             delegate.sticky_columns = self.sticky_columns;
             delegate.sticky_fill = self.sticky_fill;
             delegate.sticky_edge = self.sticky_edge;

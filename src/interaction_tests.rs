@@ -1051,3 +1051,70 @@ fn right_aligned_columns_end_at_the_same_edge_as_their_titles() {
     assert!(spread < 3.0, "{ends:?}");
     assert!(ends[0] > table_left + 460.0, "against the right: {ends:?}");
 }
+
+/// The color `wanted` was drawn in, as one run of text.
+fn text_color(shapes: &[egui::epaint::ClippedShape], wanted: &str) -> Option<egui::Color32> {
+    fn find(shape: &egui::Shape, wanted: &str) -> Option<egui::Color32> {
+        match shape {
+            egui::Shape::Text(text) if text.galley.text() == wanted => {
+                Some(text.galley.job.sections[0].format.color)
+            }
+            egui::Shape::Vec(shapes) => shapes.iter().find_map(|shape| find(shape, wanted)),
+            _ => None,
+        }
+    }
+    shapes
+        .iter()
+        .find_map(|clipped| find(&clipped.shape, wanted))
+}
+
+#[test]
+fn header_text_color_leaves_out_the_sorted_column() {
+    use crate::delegate::TableKitDelegate;
+    use crate::layout::{Column, HeaderRow, Table};
+
+    let ctx = egui::Context::default();
+    let data = Data::default();
+    let titles: Vec<String> = (0..2)
+        .map(|col| data.header(col).unwrap_or_default().into_owned())
+        .collect();
+    let muted = egui::Color32::from_rgb(1, 2, 3);
+    let mut state = explorer();
+    state.columns.resize_with(2, Default::default);
+    state.columns[1].sort_up = Some(false);
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                Pos2::ZERO,
+                egui::vec2(500.0, 350.0),
+            )),
+            ..Default::default()
+        },
+        |ui| {
+            let (mut collected, mut halt_error) = (Vec::new(), None);
+            let (mut clicked, mut secondary) = (None, None);
+            let mut delegate = TableKitDelegate::new(
+                &data,
+                &mut state,
+                &[],
+                &[],
+                &mut collected,
+                &mut halt_error,
+                None,
+                &mut clicked,
+                &mut secondary,
+            );
+            delegate.header_text_color = Some(muted);
+            Table::new()
+                .num_rows(4)
+                .columns(vec![Column::new(140.0), Column::new(140.0)])
+                .headers([HeaderRow::new(24.0)])
+                .show(ui, &mut delegate);
+        },
+    );
+    output.textures_delta.clear();
+
+    assert_eq!(text_color(&output.shapes, &titles[0]), Some(muted));
+    let sorted = text_color(&output.shapes, &titles[1]);
+    assert!(sorted.is_some() && sorted != Some(muted), "{sorted:?}");
+}

@@ -377,6 +377,8 @@ pub struct TableState {
     /// ([`Self::expanded_without_filter`]), with the way to the selected rows left open. Replace
     /// the expansion with [`Self::set_expanded`] and [`Self::collapse_all`], which know of both.
     pub reveal_matches: bool,
+    /// In a tree, whether to leave out the dotted lines that connect a row with its parents.
+    pub hide_indent_guides: bool,
     pub sorted_children_cache: HashMap<usize, Arc<Vec<usize>>, ahash::RandomState>,
 
     // Row interaction, selection model and keyboard focus state
@@ -839,7 +841,7 @@ impl TableState {
             let step = dash_length + gap_length;
             let total_height = rect.max.y - rect.min.y;
 
-            if total_height > 0.0 {
+            if total_height > 0.0 && !self.hide_indent_guides {
                 let num_steps = (total_height / step).ceil() as usize;
 
                 let segments = (0..hierarchy.indent_level).flat_map(|i| {

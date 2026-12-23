@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Column::shrinks`: a column that narrows, down to its minimum, when the columns no longer fit
   the table. With `remainder`, it follows the table's width both ways.
 - `TableKitDelegate::selected_edge`: a line down the left edge of selected rows.
+- `TableKitDelegate::header_text_color` and `TableKit::with_header_text_color`: a color for the
+  titles of the columns the table isn't sorted by.
+- `TableState::hide_indent_guides`: a tree without the dotted lines between a row and its parents.
 - `TableState::reveal_matches`: in a tree, a filter opens the rows on the way to its matches, and
   clearing it brings back the expansion from before, with the way to the selected rows left open.
   Off by default. With it, `TableState::expanded_without_filter`, `set_expanded` and

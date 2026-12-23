@@ -41,6 +41,9 @@ pub struct TableKitDelegate<'a> {
     /// lays them out as `ui.horizontal` does. Custom cells lay out their own contents.
     pub cell_align: Option<egui::Align>,
     pub header_bg_color: Option<Color32>,
+    /// The color of the columns' titles, but for the sorted column's, which keeps the strong text
+    /// color; `None` gives it to them all.
+    pub header_text_color: Option<Color32>,
     /// How many layout columns stay in place (the table's sticky columns).
     pub sticky_columns: usize,
     /// The sticky columns' cells' fill, in place of the stripes; `None` fills them as any other.
@@ -150,6 +153,7 @@ impl<'a> TableKitDelegate<'a> {
             row_height: 16.0,
             cell_align: None,
             header_bg_color: None,
+            header_text_color: None,
             sticky_columns: 0,
             sticky_fill: None,
             sticky_edge: None,
@@ -252,6 +256,12 @@ impl TableDelegate for TableKitDelegate<'_> {
             }
         });
         ui.visuals_mut().widgets.noninteractive.weak_bg_fill = bg_color;
+        // The titles are strong text, which has this color
+        if let Some(color) = self.header_text_color
+            && sort_up.is_none()
+        {
+            ui.visuals_mut().widgets.active.fg_stroke.color = color;
+        }
 
         // A subtitle takes the lower part of a header tall enough for two lines: the title and
         // its controls keep the upper part.
