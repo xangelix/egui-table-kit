@@ -37,6 +37,17 @@ pub struct Search {
     matcher: Matcher,
 }
 
+/// Equal when they match the same text: the compiled matcher follows from the rest.
+impl PartialEq for Search {
+    fn eq(&self, other: &Self) -> bool {
+        self.active == other.active
+            && self.options == other.options
+            && self.raw_query == other.raw_query
+    }
+}
+
+impl Eq for Search {}
+
 impl Search {
     /// Creates a new inactive search container.
     #[must_use]

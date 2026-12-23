@@ -97,9 +97,9 @@ impl TableState {
                 .map(|r| provider.row_key(r)),
         );
 
-        let mut expanded = Vec::with_capacity(self.expanded_rows.len() as usize);
+        let mut expanded = Vec::with_capacity(self.expanded_without_filter().len() as usize);
         expanded.extend(
-            self.expanded_rows
+            self.expanded_without_filter()
                 .iter()
                 .map(|r| r as usize)
                 .filter(|&r| r < provider.row_count())
@@ -141,13 +141,14 @@ impl TableState {
             .filter(|&row| provider.row_selectable(row))
             .filter_map(row_bit)
             .collect();
-        self.expanded_rows = snapshot
+        let expanded = snapshot
             .expanded
             .iter()
             .filter_map(|key| indices.get(key))
             .copied()
             .filter_map(row_bit)
             .collect();
+        self.set_expanded(expanded);
         self.focused_key = snapshot.focused.filter(|key| indices.contains_key(key));
         let focused_row = snapshot.focused.and_then(|key| indices.get(&key).copied());
         let anchor_row = snapshot.anchor.and_then(|key| indices.get(&key).copied());

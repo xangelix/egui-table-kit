@@ -341,6 +341,16 @@ pub struct TableChanges {
     pub sort_state: Option<(usize, bool)>,
 }
 
+/// What a filter opened in a tree ([`TableState::reveal_matches`]).
+#[derive(Debug)]
+struct Revealed {
+    /// The expanded rows without the filter.
+    expanded: RoaringBitmap,
+    /// The rows opened for it: those with a match somewhere below.
+    opened: RoaringBitmap,
+    filters: Vec<(usize, Filter)>,
+}
+
 /// Holds interactive visual properties for columns and selection structures.
 ///
 /// Selection, expansion, highlights, and a tree's filter matches are bitmaps holding rows
@@ -358,6 +368,15 @@ pub struct TableState {
     pub last_clicked_visible_index: Option<usize>,
     pub filter_matches: RoaringBitmap,
     pub filter_cache_dirty: bool,
+    /// In a tree, whether a filter opens the way to its matches, which are otherwise hidden in
+    /// collapsed rows. Off by default.
+    ///
+    /// The rows it opens are added to [`Self::expanded_rows`], where the user can close them
+    /// again. Clearing the filter brings back the expansion from before it
+    /// ([`Self::expanded_without_filter`]), with the way to the selected rows left open. Replace
+    /// the expansion with [`Self::set_expanded`] and [`Self::collapse_all`], which know of both.
+    pub reveal_matches: bool,
+    revealed: Option<Revealed>,
     pub sorted_children_cache: HashMap<usize, Arc<Vec<usize>>, ahash::RandomState>,
 
     // Row interaction, selection model and keyboard focus state
@@ -397,6 +416,90 @@ impl TableState {
     #[must_use]
     pub fn is_expanded(&self, row: usize) -> bool {
         row_bit(row).is_some_and(|bit| self.expanded_rows.contains(bit))
+    }
+
+    /// The expanded rows as they are without a filter: [`Self::expanded_rows`], unless a filter
+    /// opened some to show its matches ([`Self::reveal_matches`]).
+    ///
+    /// To keep the expansion while rows change their indices, save this one.
+    #[must_use]
+    pub fn expanded_without_filter(&self) -> &RoaringBitmap {
+        self.revealed
+            .as_ref()
+            .map_or(&self.expanded_rows, |revealed| &revealed.expanded)
+    }
+
+    /// Replaces the expanded rows. An active filter opens the way to its matches anew, on top.
+    pub fn set_expanded(&mut self, rows: RoaringBitmap) {
+        self.expanded_rows = rows;
+        self.revealed = None;
+        self.filter_cache_dirty = true;
+    }
+
+    /// Collapses every row, those an active filter opened too.
+    pub fn collapse_all(&mut self) {
+        self.expanded_rows.clear();
+        if let Some(revealed) = &mut self.revealed {
+            revealed.expanded.clear();
+        }
+        self.filter_cache_dirty = true;
+    }
+
+    /// Opens the rows on the way to the filter's matches, or closes them once it's gone.
+    ///
+    /// `with_match_below` are the rows with a match among their descendants.
+    fn reveal(
+        &mut self,
+        provider: &dyn TableProvider,
+        filters: Vec<(usize, Filter)>,
+        with_match_below: RoaringBitmap,
+    ) {
+        if !self.reveal_matches || filters.is_empty() {
+            if let Some(revealed) = self.revealed.take() {
+                self.expanded_rows = revealed.expanded;
+                self.expand_ancestors_of_selected(provider);
+            }
+            return;
+        }
+        match &mut self.revealed {
+            // The same filter over other rows, or after a sort: only what's new opens, so what
+            // the user closed stays closed.
+            Some(revealed) if revealed.filters == filters => {
+                self.expanded_rows |= &with_match_below - &revealed.opened;
+                revealed.opened = with_match_below;
+            }
+            Some(revealed) => {
+                self.expanded_rows = &revealed.expanded | &with_match_below;
+                revealed.opened = with_match_below;
+                revealed.filters = filters;
+            }
+            None => {
+                let expanded = self.expanded_rows.clone();
+                self.expanded_rows |= &with_match_below;
+                self.revealed = Some(Revealed {
+                    expanded,
+                    opened: with_match_below,
+                    filters,
+                });
+            }
+        }
+    }
+
+    fn expand_ancestors_of_selected(&mut self, provider: &dyn TableProvider) {
+        let row_count = provider.row_count();
+        let mut seen = RoaringBitmap::new();
+        for selected in &self.selected_rows {
+            let mut row = selected as usize;
+            // Rows in range only, and each once: a tree can be out of date, or have a cycle
+            while row < row_count
+                && let Some(parent) = provider.row_parent(row)
+                && let Some(bit) = row_bit(parent)
+                && seen.insert(bit)
+            {
+                self.expanded_rows.insert(bit);
+                row = parent;
+            }
+        }
     }
 
     /// The active filters of the columns the provider can filter.
@@ -911,8 +1014,11 @@ impl TableState {
             if let Some(bits) = row_bits(row_count) {
                 self.filter_matches.insert_range(bits);
             }
+            self.reveal(provider, active_filters, RoaringBitmap::new());
             return;
         }
+
+        let mut with_match_below = RoaringBitmap::new();
 
         // Single-pass O(N) reverse propagation of matching subtrees. Rows past the bitmaps
         // never match (see `BITMAP_ROWS`).
@@ -932,8 +1038,12 @@ impl TableState {
                 && let Some(parent_bit) = provider.row_parent(row_idx).and_then(row_bit)
             {
                 self.filter_matches.insert(parent_bit);
+                if self.reveal_matches {
+                    with_match_below.insert(parent_bit);
+                }
             }
         }
+        self.reveal(provider, active_filters, with_match_below);
     }
 
     /// Iteratively flattens the visible tree nodes matching the active filters into `active_rows`.
@@ -1174,6 +1284,77 @@ mod tree_response_tests {
         assert_eq!(state.active_rows, [0, 1, 2, 3, 4]);
         assert!(state.selected_rows.contains(2));
         assert!(!state.filter_cache_dirty);
+    }
+
+    /// Filters [`Tree`] by `text`, as its header does.
+    fn filter_tree(state: &mut TableState, text: &str) {
+        let mut response = ColResponse::default();
+        if !text.is_empty() {
+            response.filtering.search.set_text(text);
+            response.filtering.search.open();
+        }
+        state.process_responses(&Tree, vec![response]).unwrap();
+        state.refresh_view(&Tree).unwrap();
+    }
+
+    fn rows(rows: impl IntoIterator<Item = u32>) -> RoaringBitmap {
+        rows.into_iter().collect()
+    }
+
+    #[test]
+    fn a_filter_opens_the_way_to_its_matches_and_closes_it_again() {
+        let mut state = TableState::new("tree", 5);
+        state.expanded_rows.insert(0);
+        filter_tree(&mut state, "Z file");
+        assert_eq!(state.active_rows, [0, 3], "as before, unless asked for");
+
+        filter_tree(&mut state, "");
+        state.reveal_matches = true;
+        filter_tree(&mut state, "Z file");
+        assert_eq!(state.active_rows, [0, 3, 4]);
+        assert_eq!(*state.expanded_without_filter(), rows([0]));
+
+        // Closed by the user, and still closed after a sort or other rows
+        state.expanded_rows.remove(3);
+        state.filter_cache_dirty = true;
+        state.refresh_view(&Tree).unwrap();
+        assert_eq!(state.active_rows, [0, 3]);
+
+        // Another filter starts from the expansion without one
+        filter_tree(&mut state, "file");
+        assert_eq!(state.active_rows, [0, 1, 2, 3, 4]);
+
+        filter_tree(&mut state, "");
+        assert_eq!(state.expanded_rows, rows([0]));
+        assert_eq!(state.active_rows, [0, 1, 3]);
+    }
+
+    #[test]
+    fn a_match_selected_while_filtering_stays_in_view() {
+        let mut state = TableState::new("tree", 5);
+        state.reveal_matches = true;
+        filter_tree(&mut state, "file");
+        state.selected_rows.insert(4);
+        filter_tree(&mut state, "");
+        assert_eq!(state.expanded_rows, rows([0, 3]));
+        assert_eq!(state.active_rows, [0, 1, 3, 4]);
+    }
+
+    #[test]
+    fn the_expansion_can_be_replaced_while_filtering() {
+        let mut state = TableState::new("tree", 5);
+        state.reveal_matches = true;
+        filter_tree(&mut state, "Z file");
+        state.set_expanded(rows([1]));
+        state.refresh_view(&Tree).unwrap();
+        assert_eq!(state.expanded_rows, rows([0, 1, 3]));
+        assert_eq!(*state.expanded_without_filter(), rows([1]));
+
+        state.collapse_all();
+        state.refresh_view(&Tree).unwrap();
+        assert_eq!(state.active_rows, [0]);
+        filter_tree(&mut state, "");
+        assert!(state.expanded_rows.is_empty());
     }
 
     #[test]

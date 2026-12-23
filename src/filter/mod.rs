@@ -4,7 +4,7 @@ pub mod highlight;
 pub mod search;
 
 /// Composable filter containing text matching query criteria and row highlight restrictions.
-#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Filter {
     pub search: search::Search,
     pub highlight: Option<Option<u8>>,

@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Column::shrinks`: a column that narrows, down to its minimum, when the columns no longer fit
   the table. With `remainder`, it follows the table's width both ways.
 - `TableKitDelegate::selected_edge`: a line down the left edge of selected rows.
+- `TableState::reveal_matches`: in a tree, a filter opens the rows on the way to its matches, and
+  clearing it brings back the expansion from before, with the way to the selected rows left open.
+  Off by default. With it, `TableState::expanded_without_filter`, `set_expanded` and
+  `collapse_all`.
+- `Filter` and `Search` implement `PartialEq` and `Eq`.
 
 ### Changed
 
