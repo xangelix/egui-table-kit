@@ -8,7 +8,7 @@
 
 - **Text Search & Regex Filtering**: Advanced per-column text filters supporting raw literal substrings, case insensitivity, and regular expressions with integrated error feedback for invalid regex patterns.
 - **Color Highlighting & Tagging**: Categorize rows into up to 10 color-based highlight groups (backed by compressed bitmaps) and filter rows matching specific colors.
-- **Hierarchical Tree Support**: Native rendering of nested trees, custom guideline drawing with dashed line segments, parent-child expansion/collapse toggle buttons, and cached subtree flattening.
+- **Hierarchical Tree Support**: Native rendering of nested trees, custom guideline drawing with dashed line segments, parent-child expansion/collapse toggle buttons, and cached subtree flattening. With `TableState::reveal_matches`, a filter opens the way to its matches in collapsed rows, and clearing it closes them again.
 - **Optimized Selection Storage**: Selection state tracking utilizing `roaring` bitmaps for efficient range queries and a small memory footprint at any scale (the bitmaps hold rows `0..2^32`; see [Lazy tables](#lazy-tables)).
 - **Lazy Tables**: Billions of rows that aren't in memory, loaded as the user scrolls: the provider is told what each frame draws, cells can be loading or failed, and nothing walks every row.
 - **Convenience Extractors (`RowSliceExt`)**: Simple helper trait on raw row data to parse, extract, or fall back between primary cell text and optional alternate/hover text.
@@ -25,7 +25,7 @@ Add the following to your `Cargo.toml`:
 [dependencies]
 egui = "0.38"
 egui_extras = { version = "0.38", default-features = false }
-egui-table-kit = "0.11"
+egui-table-kit = "0.12"
 ```
 
 The selection, expansion, and highlight bitmaps are [`roaring`](https://docs.rs/roaring)'s `RoaringBitmap`. To build or read them, use the re-export `egui_table_kit::roaring`: it is always the `roaring` version the crate uses, so you don't keep a `roaring` dependency of your own in step.
@@ -86,6 +86,9 @@ pub trait TableProvider {
 
     /// A description shown while the pointer rests on a column's header (asked only then).
     fn header_tooltip(&self, _col: usize) -> Option<std::borrow::Cow<'_, str>> { None }
+
+    /// The side a column's title and built-in cell text sit against: right suits numbers.
+    fn column_halign(&self, _col: usize) -> egui::Align { egui::Align::Min }
 
     // --- Hierarchical Tree Table Methods ---
 

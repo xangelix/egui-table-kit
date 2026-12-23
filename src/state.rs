@@ -342,8 +342,9 @@ pub struct TableChanges {
 }
 
 /// What a filter opened in a tree ([`TableState::reveal_matches`]).
+#[doc(hidden)]
 #[derive(Debug)]
-struct Revealed {
+pub struct Revealed {
     /// The expanded rows without the filter.
     expanded: RoaringBitmap,
     /// The rows opened for it: those with a match somewhere below.
@@ -376,7 +377,6 @@ pub struct TableState {
     /// ([`Self::expanded_without_filter`]), with the way to the selected rows left open. Replace
     /// the expansion with [`Self::set_expanded`] and [`Self::collapse_all`], which know of both.
     pub reveal_matches: bool,
-    revealed: Option<Revealed>,
     pub sorted_children_cache: HashMap<usize, Arc<Vec<usize>>, ahash::RandomState>,
 
     // Row interaction, selection model and keyboard focus state
@@ -387,6 +387,8 @@ pub struct TableState {
     pub focused_visible_index: Option<usize>,
     pub anchor_key: Option<egui::Id>,
 
+    #[doc(hidden)]
+    pub revealed: Option<Revealed>,
     #[doc(hidden)]
     pub event_frame: Option<u64>,
     #[doc(hidden)]
