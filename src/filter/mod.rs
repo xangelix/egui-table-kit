@@ -22,9 +22,10 @@ impl Filter {
         self.search.is_match(text)
     }
 
-    /// Returns whether this filter contains no active criteria.
+    /// Returns whether this filter contains no active criteria. A search that is open but has no
+    /// text yet is none.
     #[must_use]
     pub const fn is_empty(&self) -> bool {
-        !self.search.is_active() && self.highlight.is_none()
+        !(self.search.is_active() && self.search.has_text()) && self.highlight.is_none()
     }
 }

@@ -1,3 +1,7 @@
+use fluent_zero_build::{FluentZeroBuilder, MissingTranslations};
+
 fn main() {
-    fluent_zero_build::generate_static_cache("assets/locales");
+    FluentZeroBuilder::new("assets/locales")
+        .missing_translations(MissingTranslations::Deny)
+        .generate();
 }

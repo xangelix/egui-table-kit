@@ -3,12 +3,19 @@ total-rows = { $count ->
     [one] { $count } ligne au total
    *[other] { $count } lignes au total
 }
-passing-filter = passant le filtre
-selected = sélectionné
+passing-filter = { $count ->
+    [one] { $count } correspond au filtre
+   *[other] { $count } correspondent au filtre
+}
+selected = { $count ->
+    [one] { $count } sélectionnée
+   *[other] { $count } sélectionnées
+}
 
 # Table Header
 column-options = Options de colonne
 filter-text = Texte du filtre 🔍
+search-hint = Rechercher...
 case-insensitive = Insensible à la casse
 remove-filter = Supprimer le filtre
 new-highlight-filter = Nouveau filtre de surbrillance 〽

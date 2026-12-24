@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Translations: Arabic, Brazilian Portuguese, Dutch, Italian, Polish, Russian, Simplified Chinese,
+  Turkish, Ukrainian and Vietnamese, for twenty languages in all.
+- A `links` key, `egui_table_kit`: apps that subset their fonts by `fluent-zero-build`'s charset get
+  the letters of the tables' texts too.
+
+### Changed
+
+- `TableState::counts_header` words the rows that pass the filter and those selected by how many
+  they are, as languages need.
+- The build fails if a translation lacks a text.
+
+### Fixed
+
+- A search opened from a column's menu, without any text yet, counted as a filter that every row
+  passes: with `TableState::reveal_matches`, it opened the whole tree. `Filter::is_empty` is true
+  for it now.
+- The search field's hint, "Search...", is translated.
+- Korean "Descending", the Japanese title of the column menu, and Bengali "Ascending" were
+  misspelled or partly in English; Hindi and Bengali had English words in brackets.
+- The column menu's lines are as wide as the menu.
+- The column menu's "Aa" and ".*" were hard to read when on. They have the app's selection colors.
+
 ## [0.13.0] - 2026-12-24
 
 This release upgrades to **`fluent-zero` 0.2** and **`parking_lot` 0.13**.

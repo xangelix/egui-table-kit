@@ -1229,3 +1229,98 @@ fn a_tree_beside_the_selected_edge_is_clicked_where_it_is_drawn() {
     let root = text_rect(&shapes, "Alpha").unwrap().left_center() + egui::vec2(1.0, 0.0);
     assert!(rows[0].hit_regions.iter().any(|r| r.contains(root)));
 }
+
+/// The widths of the lines in an open column menu, and the right edge its text reaches from the
+/// lines' left, with a column sorted or not.
+fn menu_lines(sorted: bool) -> (Vec<f32>, f32) {
+    let ctx = egui::Context::default();
+    let data = Data::default();
+    let mut state = explorer();
+    state.columns.resize_with(2, Default::default);
+    state.columns[0].sort_up = sorted.then_some(true);
+    let secondary = |pressed| {
+        let pos = egui::pos2(40.0, 12.0);
+        vec![
+            Event::PointerMoved(pos),
+            Event::PointerButton {
+                pos,
+                pressed,
+                button: PointerButton::Secondary,
+                modifiers: Modifiers::NONE,
+            },
+        ]
+    };
+    let mut shapes = vec![];
+    let mut time = 0.0;
+    for events in [vec![], secondary(true), secondary(false), vec![], vec![]] {
+        time += 0.05;
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    Pos2::ZERO,
+                    egui::vec2(700.0, 350.0),
+                )),
+                time: Some(time),
+                events,
+                ..Default::default()
+            },
+            |ui| {
+                TableKit::new("menu", &data, &mut state)
+                    .with_row_height(24.0)
+                    .with_columns(vec![crate::layout::Column::new(180.0); 2])
+                    .show_with_output(ui, |_, _, _, _| None)
+                    .unwrap();
+            },
+        );
+        output.textures_delta.clear();
+        shapes = output.shapes;
+    }
+
+    let title = text_rect(&shapes, "Column Options").expect("the menu is open");
+    let lines: Vec<egui::Rect> = shapes
+        .iter()
+        .filter_map(|clipped| match &clipped.shape {
+            egui::Shape::LineSegment { points, .. }
+                if points[0].y == points[1].y && points[0].y > title.top() =>
+            {
+                Some(egui::Rect::from_two_pos(points[0], points[1]))
+            }
+            _ => None,
+        })
+        .filter(|line| (line.left() - title.left()).abs() < 12.0)
+        .collect();
+    let sort = if sorted {
+        "Toggle Sort ↕ (Current: Ascending)"
+    } else {
+        "Toggle Sort ↕"
+    };
+    let text = text_rect(&shapes, sort).expect("the sort button");
+    (
+        lines.iter().map(egui::Rect::width).collect(),
+        text.right() - title.left(),
+    )
+}
+
+#[test]
+fn the_column_menu_s_lines_are_as_wide_as_it() {
+    for sorted in [false, true] {
+        let (lines, text) = menu_lines(sorted);
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        for line in lines {
+            assert!((149.0..320.0).contains(&line), "{line}");
+            assert!(line >= text, "a line of {line} by a text of {text}");
+        }
+    }
+}
+
+#[test]
+fn a_menu_s_toggles_have_the_app_s_selection_colours() {
+    for visuals in [egui::Visuals::dark(), egui::Visuals::light()] {
+        let mut style = egui::Style {
+            visuals: visuals.clone(),
+            ..Default::default()
+        };
+        crate::header::set_menu_style(&mut style);
+        assert_eq!(style.visuals.selection, visuals.selection);
+    }
+}

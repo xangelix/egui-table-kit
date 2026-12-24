@@ -3,12 +3,13 @@ total-rows = { $count ->
     [one] 總共 { $count } 列
    *[other] 總共 { $count } 列
 }
-passing-filter = 符合篩選條件
-selected = 已選取
+passing-filter = { $count } 列符合篩選條件
+selected = 已選取 { $count } 列
 
 # Table Header
 column-options = 欄位選項
 filter-text = 篩選文字 🔍
+search-hint = 搜尋...
 case-insensitive = 不區分大小寫
 remove-filter = 移除篩選條件
 new-highlight-filter = 新增強調篩選條件 〽

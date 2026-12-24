@@ -18,5 +18,7 @@ pub use roaring;
 mod interaction_tests;
 #[cfg(test)]
 mod lazy_tests;
+#[cfg(test)]
+mod locale_tests;
 
 include!(concat!(env!("OUT_DIR"), "/static_cache.rs"));

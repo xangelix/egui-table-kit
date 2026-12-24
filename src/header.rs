@@ -42,9 +42,6 @@ pub const fn set_menu_style(style: &mut egui::Style) {
     style.visuals.widgets.hovered.bg_stroke = egui::Stroke::NONE;
     style.visuals.widgets.inactive.weak_bg_fill = egui::Color32::TRANSPARENT;
     style.visuals.widgets.inactive.bg_stroke = egui::Stroke::NONE;
-
-    style.visuals.selection.bg_fill = egui::Color32::from_gray(50);
-    style.visuals.selection.stroke.color = egui::Color32::from_rgb(86, 92, 128);
 }
 
 /// Lays out a cell's (or header's) contents in a row: across the cell's own height as `align`
@@ -443,7 +440,9 @@ pub(crate) fn show_header_cell_inset(
         .id(popup_id)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
-            ui.set_width(150.0);
+            // As wide as its longest text, with the lines between its parts as wide as it
+            ui.set_min_width(150.0);
+            ui.spacing_mut().text_edit_width = 150.0;
             set_menu_style(ui.style_mut());
 
             ui.strong(t!("column-options"));
@@ -473,15 +472,12 @@ pub(crate) fn show_header_cell_inset(
                 ui.separator();
             }
 
-            let sort_desc = match sort_up {
-                Some(true) => format!(" {}", t!("current-ascending")),
-                Some(false) => format!(" {}", t!("current-descending")),
-                None => String::new(),
+            let sort = match sort_up {
+                Some(true) => format!("{} {}", t!("toggle-sort"), t!("current-ascending")).into(),
+                Some(false) => format!("{} {}", t!("toggle-sort"), t!("current-descending")).into(),
+                None => t!("toggle-sort"),
             };
-            if ui
-                .button(format!("{} {sort_desc}", t!("toggle-sort")))
-                .clicked()
-            {
+            if ui.button(sort.as_ref()).clicked() {
                 response.to_sort = true;
                 ui.close_kind(egui::UiKind::Menu);
             }

@@ -3,12 +3,19 @@ total-rows = { $count ->
     [one] { $count } linha no total
    *[other] { $count } linhas no total
 }
-passing-filter = a passar no filtro
-selected = selecionadas
+passing-filter = { $count ->
+    [one] { $count } corresponde ao filtro
+   *[other] { $count } correspondem ao filtro
+}
+selected = { $count ->
+    [one] { $count } selecionada
+   *[other] { $count } selecionadas
+}
 
 # Table Header
 column-options = Opções da Coluna
 filter-text = Filtrar Texto 🔍
+search-hint = Procurar...
 case-insensitive = Não distinguir maiúsculas/minúsculas
 remove-filter = Remover Filtro
 new-highlight-filter = Novo Filtro de Realce 〽

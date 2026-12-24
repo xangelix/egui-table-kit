@@ -2,7 +2,6 @@
 
 use std::{
     collections::HashMap,
-    fmt::Write as _,
     iter::FusedIterator,
     ops::{Range, RangeInclusive},
     sync::Arc,
@@ -559,13 +558,13 @@ impl TableState {
         let active_rows_count = self.active_rows.len();
         if active_rows_count != row_len {
             counts.push_str(", ");
-            let _ = write!(counts, "{active_rows_count} {}", t!("passing-filter"));
+            counts.push_str(&t!("passing-filter", { "count" => active_rows_count }));
         }
 
         let selected_rows_count = self.selected_rows.len();
         if selected_rows_count != 0 {
             counts.push_str(", ");
-            let _ = write!(counts, "{selected_rows_count} {}", t!("selected"));
+            counts.push_str(&t!("selected", { "count" => selected_rows_count }));
         }
 
         counts
@@ -1336,6 +1335,35 @@ mod tree_response_tests {
         filter_tree(&mut state, "");
         assert_eq!(state.expanded_rows, rows([0]));
         assert_eq!(state.active_rows, [0, 1, 3]);
+    }
+
+    #[test]
+    fn a_search_without_text_filters_nothing() {
+        let mut state = TableState::new("tree", 5);
+        state.reveal_matches = true;
+        state.expanded_rows.insert(0);
+        filter_tree(&mut state, "");
+        let search = |state: &mut TableState, text: &str| {
+            let mut response = ColResponse::default();
+            response.filtering.search.open();
+            response.filtering.search.set_text(text);
+            state.process_responses(&Tree, vec![response]).unwrap();
+            state.refresh_view(&Tree).unwrap();
+        };
+
+        // The search field opens: nothing else does
+        search(&mut state, "");
+        assert!(state.columns[0].response.filtering.search.is_active());
+        assert_eq!(state.active_rows, [0, 1, 3]);
+        assert_eq!(state.expanded_rows, rows([0]));
+
+        // Its text deleted again, all is as it was, and the field still open
+        search(&mut state, "Z file");
+        assert_eq!(state.active_rows, [0, 3, 4]);
+        search(&mut state, "");
+        assert!(state.columns[0].response.filtering.search.is_active());
+        assert_eq!(state.active_rows, [0, 1, 3]);
+        assert_eq!(state.expanded_rows, rows([0]));
     }
 
     #[test]

@@ -120,6 +120,10 @@ impl Search {
         &self.raw_query
     }
 
+    pub(crate) const fn has_text(&self) -> bool {
+        !self.raw_query.is_empty()
+    }
+
     /// Exposes the current search configuration options.
     #[must_use]
     pub const fn options(&self) -> SearchOptions {
@@ -200,7 +204,7 @@ impl<'a> SearchBar<'a> {
                             .id_salt("search_query_input")
                             .lock_focus(true)
                             .clip_text(true)
-                            .hint_text("Search..."),
+                            .hint_text(t!("search-hint")),
                     )
                     .changed()
                 });

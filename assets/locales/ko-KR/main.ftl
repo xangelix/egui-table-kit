@@ -3,19 +3,20 @@ total-rows = { $count ->
     [one] 총 { $count }개 행
    *[other] 총 { $count }개 행
 }
-passing-filter = 개 필터 통과
-selected = 개 선택됨
+passing-filter = 필터 통과 { $count }개
+selected = 선택됨 { $count }개
 
 # Table Header
 column-options = 열 옵션
 filter-text = 텍스트 필터 🔍
+search-hint = 검색...
 case-insensitive = 대소문자 구분 안 함
 remove-filter = 필터 제거
 new-highlight-filter = 새 강조 필터 〽
 
 toggle-sort = 정렬 전환 ↕
 current-ascending = (현재: 오름차순)
-current-descending = (현재: 내순순)
+current-descending = (현재: 내림차순)
 regular-expression =
     정규 표현식
     유효하지 않은 정규식인 경우 필터링되지 않습니다.

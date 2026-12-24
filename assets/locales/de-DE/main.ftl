@@ -3,12 +3,13 @@ total-rows = { $count ->
     [one] { $count } Zeile insgesamt
    *[other] { $count } Zeilen insgesamt
 }
-passing-filter = im Filter
-selected = ausgewählt
+passing-filter = { $count } im Filter
+selected = { $count } ausgewählt
 
 # Table Header
 column-options = Spaltenoptionen
 filter-text = Filtertext 🔍
+search-hint = Suchen...
 case-insensitive = Groß-/Kleinschreibung ignorieren
 remove-filter = Filter entfernen
 new-highlight-filter = Neuer Hervorhebungsfilter 〽

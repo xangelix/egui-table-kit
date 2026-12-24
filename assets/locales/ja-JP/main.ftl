@@ -3,12 +3,13 @@ total-rows = { $count ->
     [one] 合計 { $count } 行
    *[other] 合計 { $count } 行
 }
-passing-filter = フィルタ通過
-selected = 選択済み
+passing-filter = フィルタ通過 { $count } 行
+selected = 選択済み { $count } 行
 
 # Table Header
-column-options = 列 of オプション
+column-options = 列のオプション
 filter-text = テキストフィルタ 🔍
+search-hint = 検索...
 case-insensitive = 大文字・小文字を区別しない
 remove-filter = フィルタを解除
 new-highlight-filter = 新しいハイライトフィルタ 〽
