@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-24
+
 This release upgrades to **`fluent-zero` 0.2** and **`parking_lot` 0.13**.
 
 ### Changed
@@ -118,7 +120,8 @@ This release upgrades to **`egui` 0.37**.
   and `WidgetType::ColorButton` to. Screen readers see the same roles as before.
 - Bumped `eframe` to 0.37 for the examples.
 
-[Unreleased]: https://github.com/xangelix/egui-table-kit/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/xangelix/egui-table-kit/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/xangelix/egui-table-kit/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/xangelix/egui-table-kit/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/xangelix/egui-table-kit/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/xangelix/egui-table-kit/compare/v0.10.0...v0.11.0
