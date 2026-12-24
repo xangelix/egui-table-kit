@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+This release upgrades to **`fluent-zero` 0.2** and **`parking_lot` 0.13**.
+
+### Changed
+
+- **Breaking:** The `fluent-zero` dependency is now `0.2`. The language set with
+  `fluent_zero::set_lang` is per version of that crate, so apps have to move to `0.2` too, or the
+  tables' own text stays in English. Languages now fall back to related ones: `pt-BR` finds the
+  tables' `pt-PT`.
+- **Breaking:** The `parking_lot` dependency is now `0.13`. Its `RwLock` is part of this crate's
+  API, in `filter::highlight::SELECT_COLOR`. It needs Rust 1.95 or later, and no longer has the
+  `hardware-lock-elision` feature, which this crate used to turn on.
+
 ## [0.12.1] - 2026-12-24
 
 ### Fixed

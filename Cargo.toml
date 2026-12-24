@@ -21,15 +21,15 @@ ahash = "0.8"
 bitflags = { version = "2", features = ["serde"] }
 compact_str = "0.10"
 egui = { version = "0.38", features = ["serde"] }
-fluent-zero = "0.1"
-parking_lot = { version = "0.12", features = ["hardware-lock-elision"] }
+fluent-zero = "0.2"
+parking_lot = "0.13"
 regex = "1"
 roaring = { version = "0.12", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 
 [build-dependencies]
-fluent-zero-build = "0.1"
+fluent-zero-build = "0.2"
 
 [dev-dependencies]
 eframe = "0.38"
