@@ -190,6 +190,37 @@ pub fn show_header_cell_with_controls(
     align: Option<egui::Align>,
     controls: HeaderControls,
 ) -> Result<ColResponse, TableError> {
+    show_header_cell_inset(
+        ui,
+        text,
+        sort_up,
+        previous_response,
+        org_colors,
+        user_colors,
+        anchor_mode,
+        align,
+        controls,
+        HEADER_INSET,
+    )
+}
+
+/// How far into its cell a left-aligned title begins.
+pub(crate) const HEADER_INSET: f32 = 8.0;
+
+/// [`show_header_cell_with_controls`], with a left-aligned title `inset` into the cell.
+#[allow(clippy::too_many_arguments)] // Each is one setting of the header's look.
+pub(crate) fn show_header_cell_inset(
+    ui: &mut egui::Ui,
+    text: &str,
+    sort_up: &Option<bool>,
+    previous_response: &ColResponse,
+    org_colors: &[[u8; 3]],
+    user_colors: &[[u8; 3]],
+    anchor_mode: HeaderMenuAnchor,
+    align: Option<egui::Align>,
+    controls: HeaderControls,
+    inset: f32,
+) -> Result<ColResponse, TableError> {
     let has_menu = controls.sort || controls.filter;
     let mut response = ColResponse {
         filtering: previous_response.filtering.clone(),
@@ -277,7 +308,7 @@ pub fn show_header_cell_with_controls(
         });
     } else {
         text_row(ui, align, |ui| {
-            ui.add_space(8.0);
+            ui.add_space(inset);
 
             if ui.is_sizing_pass() {
                 ui.add(
@@ -299,8 +330,8 @@ pub fn show_header_cell_with_controls(
                 ui.add_space(8.0);
             } else {
                 // Allocate the text container with a restricted layout width.
-                // Left padding is 8.0, safety gap is 4.0. Total non-text offset from left is 12.0.
-                let max_container_width = (cell_width - solid_width - 12.0).max(0.0);
+                // The inset on the left, and a safety gap of 4.0.
+                let max_container_width = (cell_width - solid_width - inset - 4.0).max(0.0);
                 ui.allocate_ui(
                     egui::vec2(max_container_width, ui.available_height()),
                     |ui| {

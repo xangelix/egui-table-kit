@@ -1118,3 +1118,114 @@ fn header_text_color_leaves_out_the_sorted_column() {
     let sorted = text_color(&output.shapes, &titles[1]);
     assert!(sorted.is_some() && sorted != Some(muted), "{sorted:?}");
 }
+
+/// A frame of a tree with its first row selected, drawn with the edge given: what was drawn, and
+/// the rows.
+fn tree_with_edge(
+    ctx: &egui::Context,
+    state: &mut TableState,
+    edge: Option<egui::Stroke>,
+    time: f64,
+    events: Vec<Event>,
+) -> (Vec<egui::epaint::ClippedShape>, Vec<RowGeometry>) {
+    let data = Data {
+        tree: true,
+        ..Default::default()
+    };
+    state.refresh_view(&data).unwrap();
+    let mut rows = vec![];
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                Pos2::ZERO,
+                egui::vec2(500.0, 350.0),
+            )),
+            time: Some(time),
+            events,
+            ..Default::default()
+        },
+        |ui| {
+            let count = state.active_rows.len() as u64;
+            let (mut responses, mut error) = (vec![], None);
+            let (mut clicked, mut secondary) = (None, None);
+            let mut delegate = crate::delegate::TableKitDelegate::new(
+                &data,
+                state,
+                &[],
+                &[],
+                &mut responses,
+                &mut error,
+                None,
+                &mut clicked,
+                &mut secondary,
+            )
+            .with_track_geometry(true);
+            delegate.selected_edge = edge;
+            crate::layout::Table::new()
+                .id_salt("tree-edge")
+                .num_rows(count)
+                .columns(vec![crate::layout::Column::new(180.0); 2])
+                .headers([crate::layout::HeaderRow::new(24.0)])
+                .show(ui, &mut delegate);
+            rows = std::mem::take(&mut delegate.rows);
+        },
+    );
+    output.textures_delta.clear();
+    (output.shapes, rows)
+}
+
+#[test]
+fn a_tree_keeps_clear_of_the_selected_edge() {
+    let edge = egui::Stroke::new(3.0, egui::Color32::from_rgb(9, 8, 7));
+    let place = |edge| {
+        let ctx = egui::Context::default();
+        let mut state = explorer();
+        state.selected_rows.insert(0);
+        tree_with_edge(&ctx, &mut state, edge, 0.0, vec![]);
+        let (shapes, rows) = tree_with_edge(&ctx, &mut state, edge, 0.05, vec![]);
+        let left = |text| text_rect(&shapes, text).unwrap().left() - rows[0].rect.left();
+        (left("⏵"), left("Alpha"), left("Name"))
+    };
+
+    let (arrow, name, title) = place(None);
+    let (arrow_by_edge, name_by_edge, title_by_edge) = place(Some(edge));
+    // The edge, then the cell's usual padding
+    assert!((arrow_by_edge - arrow - 11.0).abs() < 0.01);
+    assert!((name_by_edge - name - 11.0).abs() < 0.01, "with its arrow");
+    assert!(title_by_edge > title, "the title goes with its column");
+    assert!((title_by_edge - arrow_by_edge).abs() < 3.0, "in line");
+}
+
+#[test]
+fn a_tree_beside_the_selected_edge_is_clicked_where_it_is_drawn() {
+    let edge = Some(egui::Stroke::new(3.0, egui::Color32::from_rgb(9, 8, 7)));
+    let ctx = egui::Context::default();
+    let mut state = explorer();
+    let mut time = 0.0;
+    let mut run = |state: &mut TableState, events| {
+        time += 0.05;
+        tree_with_edge(&ctx, state, edge, time, events)
+    };
+    run(&mut state, vec![]);
+    let (shapes, rows) = run(&mut state, vec![]);
+    let arrow = text_rect(&shapes, "⏵").unwrap().center();
+    for region in &rows[0].hit_regions {
+        assert!(!region.contains(arrow), "the arrow's own");
+    }
+    run(&mut state, pointer(arrow, true));
+    run(&mut state, pointer(arrow, false));
+    assert!(state.is_expanded(0));
+
+    // The name begins 8 points after the arrow, and none of it is left out
+    let (shapes, rows) = run(&mut state, vec![]);
+    for name in ["Bravo", "Charlie"] {
+        let start = text_rect(&shapes, name).unwrap().left_center() + egui::vec2(1.0, 0.0);
+        assert!(
+            rows.iter()
+                .any(|row| row.hit_regions.iter().any(|region| region.contains(start))),
+            "{name}"
+        );
+    }
+    let root = text_rect(&shapes, "Alpha").unwrap().left_center() + egui::vec2(1.0, 0.0);
+    assert!(rows[0].hit_regions.iter().any(|r| r.contains(root)));
+}

@@ -22,6 +22,12 @@ use super::{
     operations::{RowHierarchy, TableProvider, VisibleRows},
 };
 
+/// How much further in each level of a tree begins.
+pub(crate) const TREE_INDENT: f32 = 22.0;
+
+/// The side of the square an expand/collapse arrow has.
+pub(crate) const TREE_ARROW: f32 = 14.0;
+
 /// How many rows the table's bitmaps can hold: rows `0..2^32`.
 ///
 /// Selection ([`TableState::selected_rows`]), expansion ([`TableState::expanded_rows`]),
@@ -825,9 +831,10 @@ impl TableState {
         hierarchy: RowHierarchy,
     ) -> bool {
         let mut changed = false;
+        let left = ui.cursor().left();
 
         #[allow(clippy::cast_precision_loss)]
-        let spacing = hierarchy.indent_level as f32 * 22.0; // Comfortably spaced 22px indent
+        let spacing = hierarchy.indent_level as f32 * TREE_INDENT;
         if spacing > 0.0 {
             ui.add_space(spacing);
 
@@ -846,7 +853,7 @@ impl TableState {
 
                 let segments = (0..hierarchy.indent_level).flat_map(|i| {
                     #[allow(clippy::cast_precision_loss)]
-                    let x = (i as f32).mul_add(22.0, rect.min.x) + 6.8;
+                    let x = (i as f32).mul_add(TREE_INDENT, left) + 6.8;
                     (0..num_steps).map(move |step_idx| {
                         #[allow(clippy::cast_precision_loss)]
                         let segment_y = (step_idx as f32).mul_add(step, rect.min.y);
@@ -865,15 +872,16 @@ impl TableState {
         ui.scope(|ui| {
             // Bypass minimum interactive limits to let the region shrink to its natural 14px size
             ui.spacing_mut().interact_size.x = 0.0;
-            ui.spacing_mut().button_padding = egui::vec2(2.0, 2.0);
             ui.spacing_mut().item_spacing.x = 4.0;
+
+            // The same room with an arrow or without, so that rows of a level begin in line
+            let arrow_size = egui::Vec2::splat(TREE_ARROW);
 
             if hierarchy.has_children {
                 let arrow = if hierarchy.is_expanded { "⏷" } else { "⏵" };
 
                 // Allocate an exact interactive rectangle
-                let (rect, response) =
-                    ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::click());
+                let (rect, response) = ui.allocate_exact_size(arrow_size, egui::Sense::click());
 
                 // Resolve responsive colors based on interaction states
                 let arrow_color = if response.hovered() {
@@ -922,10 +930,7 @@ impl TableState {
                     }
                 }
             } else {
-                let dummy_arrow = egui::RichText::new("⏵").color(egui::Color32::TRANSPARENT);
-                ui.add_enabled_ui(false, |ui| {
-                    let _ = ui.selectable_label(false, dummy_arrow);
-                });
+                ui.allocate_exact_size(arrow_size, egui::Sense::hover());
             }
         });
 
@@ -1509,6 +1514,33 @@ mod tree_response_tests {
         // Subsequent frame: dirty flag is false, so refresh_view is a zero-work O(1) no-op
         let did_refresh_again = state.refresh_view(&Tree).unwrap();
         assert!(!did_refresh_again);
+    }
+
+    #[test]
+    fn rows_with_and_without_children_begin_in_line() {
+        let mut state = TableState::new("tree", 5);
+        let ctx = egui::Context::default();
+        for size in [9.0, 13.0, 20.0] {
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                for font in ui.style_mut().text_styles.values_mut() {
+                    font.size = size;
+                }
+                let mut contents = |has_children| {
+                    let hierarchy = RowHierarchy {
+                        indent_level: 2,
+                        has_children,
+                        is_expanded: false,
+                    };
+                    ui.horizontal(|ui| {
+                        state.show_tree_cell(ui, 0, hierarchy);
+                        ui.label("Name").rect.left()
+                    })
+                    .inner
+                };
+                assert_eq!(contents(true), contents(false), "at {size} points");
+            });
+            output.textures_delta.clear();
+        }
     }
 
     #[test]

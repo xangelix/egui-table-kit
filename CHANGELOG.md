@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- In a tree, rows without children begin in line with those that have them. They kept room for an
+  arrow's text rather than for the arrow, so they were a few points off, by the font.
+- `TableKitDelegate::selected_edge` no longer runs into a tree's arrows: with it, the tree begins
+  to its right, and the column's title goes along. Tables without the edge are as they were.
+- The gap between a tree row's arrow and its text selects the row when clicked, but for the few
+  points beside the arrow. It did nothing.
+
 ## [0.12.0] - 2026-12-23
 
 This release adds **right-aligned columns** and **filters that open the way to their matches** in

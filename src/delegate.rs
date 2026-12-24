@@ -5,12 +5,12 @@ use super::{
     error::TableError,
     filter::highlight::select_color,
     header::{
-        ColResponse, HeaderControls, HeaderMenuAnchor, show_header_cell_with_controls, text_row,
-        text_row_right,
+        ColResponse, HEADER_INSET, HeaderControls, HeaderMenuAnchor, show_header_cell_inset,
+        text_row, text_row_right,
     },
     layout::{CellInfo, HeaderCellInfo, PrefetchInfo, TableDelegate},
     operations::{BorrowedRow, CellStatus, Row, TableProvider, Viewport},
-    state::TableState,
+    state::{TREE_ARROW, TREE_INDENT, TableState},
 };
 use crate::interaction::{RowEvent, RowEventKind, RowGeometry, SelectionInput};
 
@@ -58,7 +58,8 @@ pub struct TableKitDelegate<'a> {
     pub selected_hover_color: Option<Color32>,
     /// The text colour of a selected row's cells; `None` keeps the selection stroke's.
     pub selected_text_color: Option<Color32>,
-    /// A line down the left edge of a selected row; `None` draws none.
+    /// A line down the left edge of a selected row; `None` draws none. A tree begins to the right
+    /// of it, selected or not.
     pub selected_edge: Option<egui::Stroke>,
     /// Whether the focused row's cells are outlined.
     pub focus_outline: bool,
@@ -116,6 +117,17 @@ impl<'a> TableKitDelegate<'a> {
         {
             let x = rect.right() - 0.5 * stroke.width;
             ui.painter().vline(x, rect.y_range(), stroke);
+        }
+    }
+
+    /// How far into layout column `layout_col` its tree's arrows begin: clear of the selected
+    /// rows' edge, by the cells' padding; at the very left without an edge.
+    fn tree_inset(&self, layout_col: usize) -> f32 {
+        match self.selected_edge {
+            Some(edge) if layout_col == 0 && self.provider.is_tree() => {
+                edge.width + self.cell_padding.leftf()
+            }
+            _ => 0.0,
         }
     }
 
@@ -263,6 +275,9 @@ impl TableDelegate for TableKitDelegate<'_> {
             ui.visuals_mut().widgets.active.fg_stroke.color = color;
         }
 
+        // In line with a tree's arrows, whose own margin is 2 points
+        let title_inset = (self.tree_inset(cell.col_range.start) + 2.0).max(HEADER_INSET);
+
         // A subtitle takes the lower part of a header tall enough for two lines: the title and
         // its controls keep the upper part.
         let full = ui.max_rect();
@@ -290,7 +305,7 @@ impl TableDelegate for TableKitDelegate<'_> {
                 )
             });
             let title_ui = title_ui.as_mut().unwrap_or(ui);
-            match show_header_cell_with_controls(
+            match show_header_cell_inset(
                 title_ui,
                 title.as_ref(),
                 &sort_up,
@@ -300,6 +315,7 @@ impl TableDelegate for TableKitDelegate<'_> {
                 self.header_menu_anchor,
                 self.cell_align,
                 controls,
+                title_inset,
             ) {
                 Ok(response) => {
                     // A column not drawn this pass (scrolled out of view, or left out of the
@@ -332,7 +348,7 @@ impl TableDelegate for TableKitDelegate<'_> {
                         .layout(egui::Layout::left_to_right(egui::Align::Min))
                         .id_salt("subtitle"),
                 );
-                below.add_space(8.0);
+                below.add_space(title_inset);
                 below.add(
                     egui::Label::new(
                         egui::RichText::new(subtitle.as_ref())
@@ -457,8 +473,11 @@ impl TableDelegate for TableKitDelegate<'_> {
         self.paint_sticky_edge(ui, ui.max_rect(), layout_col_nr);
 
         // Render visual guidelines inside the tree cells
+        let tree_inset = self.tree_inset(layout_col_nr);
+        let tree_left = ui.max_rect().left() + tree_inset;
         let is_tree_changed = if cell.col_nr == 0 && self.provider.is_tree() {
             if let Some(hierarchy) = self.provider.row_hierarchy(self.state, row_idx) {
+                ui.add_space(tree_inset);
                 self.state.show_tree_cell(ui, row_idx, hierarchy)
             } else {
                 false
@@ -496,7 +515,7 @@ impl TableDelegate for TableKitDelegate<'_> {
         };
 
         // Adjust the click-sensing area on Column 0 to protect expand/collapse button hits.
-        // Only the arrow itself (14px) plus its surrounding spacing is carved out; the
+        // Only the arrow itself plus the first half of the gap after it is carved out; the
         // indent strip left of it keeps its own interact zone so clicks there still select
         // the row. Rows without children have a disabled placeholder arrow, so no
         // carve-out is needed.
@@ -508,16 +527,16 @@ impl TableDelegate for TableKitDelegate<'_> {
             && hierarchy.has_children
         {
             #[allow(clippy::cast_precision_loss)]
-            let indent_width = hierarchy.indent_level as f32 * 22.0;
-            let strip_end = (interact_rect.min.x + indent_width).min(interact_rect.max.x);
+            let indent_width = hierarchy.indent_level as f32 * TREE_INDENT;
+            let strip_end = (tree_left + indent_width).min(interact_rect.max.x);
             if strip_end > interact_rect.min.x {
                 indent_strip_rect = Some(egui::Rect::from_min_max(
                     interact_rect.min,
                     egui::pos2(strip_end, interact_rect.max.y),
                 ));
             }
-            // Item spacing (8px) + arrow (14px) + trailing gap (4px)
-            interact_rect.min.x = (strip_end + 26.0).min(interact_rect.max.x);
+            interact_rect.min.x =
+                (strip_end + TREE_ARROW + 0.5 * item_spacing.x).min(interact_rect.max.x);
         }
 
         // Column separators own their resize hit regions, including body handles.
